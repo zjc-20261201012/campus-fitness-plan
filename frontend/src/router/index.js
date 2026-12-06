@@ -26,6 +26,36 @@ const routes = [
         meta: { title: '首页', requiresAuth: true },
       },
       {
+        path: 'plans',
+        name: 'PlanList',
+        component: () => import('@/views/plans/PlanList.vue'),
+        meta: { title: '计划广场', requiresAuth: true },
+      },
+      {
+        path: 'plans/mine',
+        name: 'MyPlans',
+        component: () => import('@/views/plans/MyPlans.vue'),
+        meta: { title: '我的发布', requiresAuth: true },
+      },
+      {
+        path: 'plans/new',
+        name: 'PlanCreate',
+        component: () => import('@/views/plans/PlanForm.vue'),
+        meta: { title: '发布计划', requiresAuth: true },
+      },
+      {
+        path: 'plans/:id/edit',
+        name: 'PlanEdit',
+        component: () => import('@/views/plans/PlanForm.vue'),
+        meta: { title: '编辑计划', requiresAuth: true },
+      },
+      {
+        path: 'plans/:id',
+        name: 'PlanDetail',
+        component: () => import('@/views/plans/PlanDetail.vue'),
+        meta: { title: '计划详情', requiresAuth: true },
+      },
+      {
         path: 'admin',
         name: 'Admin',
         component: () => import('@/views/Admin.vue'),

@@ -8,13 +8,16 @@ const userStore = useUserStore()
 const router = useRouter()
 const route = useRoute()
 
-// 按角色生成侧边菜单（admin / student 看到不同菜单）
+// 侧边菜单；管理员额外看到管理后台
 const menus = computed(() => {
-  const base = [{ index: '/home', title: '首页' }]
+  const base = [
+    { index: '/home', title: '首页' },
+    { index: '/plans', title: '计划广场' },
+    { index: '/plans/mine', title: '我的发布' },
+    { index: '/plans/new', title: '发布计划' },
+  ]
   if (userStore.isAdmin) {
     base.push({ index: '/admin', title: '管理后台' })
-  } else {
-    base.push({ index: '/home', title: '我的健身计划' })
   }
   return base
 })
