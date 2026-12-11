@@ -1,0 +1,75 @@
+<template>
+  <div class="dashboard-container">
+    <h2>数据统计看板 (D组员: 符宇弘)</h2>
+    <div class="charts">
+      <!-- 图表1：各分类计划数占比 -->
+      <div id="pieChart" style="width: 400px; height: 300px;"></div>
+      <!-- 图表2：每周新增计划数 -->
+      <div id="barChart" style="width: 400px; height: 300px;"></div>
+    </div>
+  </div>
+</template>
+
+<script>
+import * as echarts from 'echarts';
+
+export default {
+  name: 'Dashboard',
+  mounted() {
+    this.initPieChart();
+    this.initBarChart();
+  },
+  methods: {
+    // 画饼图
+    initPieChart() {
+      var chartDom = document.getElementById('pieChart');
+      var myChart = echarts.init(chartDom);
+      var option = {
+        title: { text: '各分类计划数占比', left: 'center' },
+        tooltip: { trigger: 'item' },
+        series: [
+          {
+            name: '计划数',
+            type: 'pie',
+            radius: '50%',
+            data: [
+              { value: 1048, name: '增肌计划' },
+              { value: 735, name: '减脂计划' },
+              { value: 580, name: '塑形计划' },
+              { value: 484, name: '康复计划' }
+            ]
+          }
+        ]
+      };
+      myChart.setOption(option);
+    },
+    // 画柱状图
+    initBarChart() {
+      var chartDom = document.getElementById('barChart');
+      var myChart = echarts.init(chartDom);
+      var option = {
+        title: { text: '每周新增计划数', left: 'center' },
+        tooltip: {},
+        xAxis: {
+          type: 'category',
+          data: ['第1周', '第2周', '第3周', '第4周', '第5周']
+        },
+        yAxis: { type: 'value' },
+        series: [
+          {
+            data: [120, 200, 150, 80, 70],
+            type: 'bar',
+            itemStyle: { color: '#42b983' }
+          }
+        ]
+      };
+      myChart.setOption(option);
+    }
+  }
+};
+</script>
+
+<style scoped>
+.dashboard-container { padding: 20px; }
+.charts { display: flex; justify-content: space-around; margin-top: 20px; }
+</style>
