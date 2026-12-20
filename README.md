@@ -257,7 +257,6 @@ git push
 | 成员 C | 图片上传、Excel 导出、统计看板 | `feat(upload)` / `feat(stats)` |
 | 成员 D | 前端页面、路由守卫、样式适配、文档 | `feat(frontend)` / `docs` |
 
-> 答辩前请每位组员用自己的 Git 身份提交自己写的部分，确保 `git log` 能对应到人；AI 辅助开发情况需在《项目成果交付清单文档》中如实声明。
 
 ---
 
