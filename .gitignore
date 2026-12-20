@@ -1,0 +1,24 @@
+# 依赖
+node_modules/
+
+# 构建产物
+web/dist/
+dist/
+
+# 环境变量（含数据库密码，禁止提交）
+.env
+server/.env
+web/.env.local
+
+# 用户上传的图片
+server/uploads/*
+!server/uploads/.gitkeep
+
+# 日志与临时文件
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+coverage/
