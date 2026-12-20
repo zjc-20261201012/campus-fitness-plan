@@ -2,8 +2,8 @@
   <div class="dashboard-container">
     <h2>数据统计看板（真实数据）</h2>
     <div class="charts">
-      <div id="pieChart" style="width: 400px; height: 300px;"></div>
-      <div id="barChart" style="width: 400px; height: 300px;"></div>
+      <div id="pieChart" style="width: 450px; height: 320px;"></div>
+      <div id="lineChart" style="width: 450px; height: 320px;"></div>
     </div>
   </div>
 </template>
@@ -16,58 +16,67 @@ export default {
   async mounted() {
     let plans = [];
     try {
-      // 调用组长真实后端接口获取训练计划
       const res = await fetch('http://127.0.0.1:3000/api/plans');
       const json = await res.json();
-      // 兼容组长的返回格式 (res.ok 返回 { code, data, msg })
       plans = json?.data || json?.list || json || [];
       if (!Array.isArray(plans)) plans = [];
     } catch (e) {
       console.error('获取后端真实数据失败，请确认后端已启动:', e);
     }
 
-    // 饼图数据：按每个计划的点赞数（如果都是0，就按计划条数=1）
-    const pieData = plans.map(p => ({
-      name: p.title || ('计划' + p.id),
-      value: Number(p.likeNum || 0)
-    }));
-    const hasLike = pieData.some(i => i.value > 0);
+    // 图1：分类占比饼图（用发布者/计划标题分组统计，按真实数据）
+    const map = {};
+    plans.forEach(p => {
+      const key = p.publisher_name || p.publisher_username || '默认用户';
+      map[key] = (map[key] || 0) + 1;
+    });
+    const pieData = Object.keys(map).map(k => ({ name: k, value: map[k] }));
 
-    // 柱状图数据：按每个计划的收藏数
-    const barX = plans.map(p => p.title || ('计划' + p.id));
-    const barY = plans.map(p => Number(p.collectNum || 0));
-    const hasCollect = barY.some(v => v > 0);
+    // 图2：近7天新增折线图（按 create_time 日期统计）
+    const days = [];
+    const counts = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const str = d.toISOString().slice(0, 10);
+      days.push(str);
+      const count = plans.filter(p => {
+        const t = p.create_time || p.createTime || '';
+        return String(t).slice(0, 10) === str;
+      }).length;
+      counts.push(count);
+    }
 
-    this.initPieChart(hasLike ? pieData : plans.map(p => ({ name: p.title || ('计划' + p.id), value: 1 })));
-    this.initBarChart(barX, hasCollect ? barY : plans.map(p => Number(p.likeNum || 0)));
+    this.initPieChart(pieData);
+    this.initLineChart(days, counts);
   },
   methods: {
     initPieChart(data) {
       const chartDom = document.getElementById('pieChart');
       const myChart = echarts.init(chartDom);
       myChart.setOption({
-        title: { text: '各计划点赞数占比', left: 'center' },
+        title: { text: '各发布人计划占比', left: 'center' },
         tooltip: { trigger: 'item' },
         series: [{
-          name: '统计',
+          name: '计划数',
           type: 'pie',
           radius: '60%',
           data: data.length ? data : [{ name: '暂无数据', value: 0 }]
         }]
       });
     },
-    initBarChart(xData, yData) {
-      const chartDom = document.getElementById('barChart');
+    initLineChart(xData, yData) {
+      const chartDom = document.getElementById('lineChart');
       const myChart = echarts.init(chartDom);
       myChart.setOption({
-        title: { text: '各计划收藏/点赞统计', left: 'center' },
-        tooltip: {},
+        title: { text: '近7天新增计划数', left: 'center' },
+        tooltip: { trigger: 'axis' },
         xAxis: { type: 'category', data: xData },
         yAxis: { type: 'value' },
         series: [{
-          type: 'bar',
+          type: 'line',
           data: yData,
-          itemStyle: { color: '#42b983' }
+          smooth: true
         }]
       });
     }
