@@ -1,0 +1,81 @@
+<template>
+  <div class="dashboard-container">
+    <h2>数据统计看板（真实数据）</h2>
+    <div class="charts">
+      <div id="pieChart" style="width: 400px; height: 300px;"></div>
+      <div id="barChart" style="width: 400px; height: 300px;"></div>
+    </div>
+  </div>
+</template>
+
+<script>
+import * as echarts from 'echarts';
+
+export default {
+  name: 'Dashboard',
+  async mounted() {
+    let plans = [];
+    try {
+      // 调用组长真实后端接口获取训练计划
+      const res = await fetch('http://127.0.0.1:3000/api/plans');
+      const json = await res.json();
+      // 兼容组长的返回格式 (res.ok 返回 { code, data, msg })
+      plans = json?.data || json?.list || json || [];
+      if (!Array.isArray(plans)) plans = [];
+    } catch (e) {
+      console.error('获取后端真实数据失败，请确认后端已启动:', e);
+    }
+
+    // 饼图数据：按每个计划的点赞数（如果都是0，就按计划条数=1）
+    const pieData = plans.map(p => ({
+      name: p.title || ('计划' + p.id),
+      value: Number(p.likeNum || 0)
+    }));
+    const hasLike = pieData.some(i => i.value > 0);
+
+    // 柱状图数据：按每个计划的收藏数
+    const barX = plans.map(p => p.title || ('计划' + p.id));
+    const barY = plans.map(p => Number(p.collectNum || 0));
+    const hasCollect = barY.some(v => v > 0);
+
+    this.initPieChart(hasLike ? pieData : plans.map(p => ({ name: p.title || ('计划' + p.id), value: 1 })));
+    this.initBarChart(barX, hasCollect ? barY : plans.map(p => Number(p.likeNum || 0)));
+  },
+  methods: {
+    initPieChart(data) {
+      const chartDom = document.getElementById('pieChart');
+      const myChart = echarts.init(chartDom);
+      myChart.setOption({
+        title: { text: '各计划点赞数占比', left: 'center' },
+        tooltip: { trigger: 'item' },
+        series: [{
+          name: '统计',
+          type: 'pie',
+          radius: '60%',
+          data: data.length ? data : [{ name: '暂无数据', value: 0 }]
+        }]
+      });
+    },
+    initBarChart(xData, yData) {
+      const chartDom = document.getElementById('barChart');
+      const myChart = echarts.init(chartDom);
+      myChart.setOption({
+        title: { text: '各计划收藏/点赞统计', left: 'center' },
+        tooltip: {},
+        xAxis: { type: 'category', data: xData },
+        yAxis: { type: 'value' },
+        series: [{
+          type: 'bar',
+          data: yData,
+          itemStyle: { color: '#42b983' }
+        }]
+      });
+    }
+  }
+};
+</script>
+
+<style scoped>
+.dashboard-container { padding: 20px; }
+.charts { display: flex; justify-content: space-around; margin-top: 20px; }
+</style>
