@@ -4,11 +4,11 @@
   "private": true,
   "description": "校园健身训练计划分享平台（Vue3 + Express + MySQL 前后端分离）",
   "scripts": {
-    "install:all": "npm install && npm install --prefix server && npm install --prefix web",
-    "db:init": "node server/scripts/init-db.js",
-    "dev": "concurrently -n API,WEB -c cyan,green \"npm run dev --prefix server\" \"npm run dev --prefix web\"",
-    "build": "npm run build --prefix web",
-    "start": "npm start --prefix server"
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend",
+    "db:init": "node backend/scripts/init-db.js",
+    "dev": "concurrently -n API,frontend -c cyan,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "build": "npm run build --prefix frontend",
+    "start": "npm start --prefix backend"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

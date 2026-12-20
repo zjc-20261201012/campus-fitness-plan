@@ -52,7 +52,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
 
 // 生产模式：若已执行 npm run build，则由后端直接托管前端页面（单端口部署）
-const webDist = path.resolve(__dirname, '../../web/dist');
+const webDist = path.resolve(__dirname, '../../frontend/dist');
 if (fs.existsSync(webDist)) {
   app.use(express.static(webDist));
   app.get(/^\/(?!api|uploads).*/, (req, res) => {

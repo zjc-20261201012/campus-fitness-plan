@@ -1,6 +1,6 @@
 # 校园练 CampusFit · 校园健身训练计划分享平台
 
-《Web 前端开发技术》技能考核作品。前后端分离实现，覆盖考核表 1 的 6 个必做模块：
+《frontend 前端开发技术》技能考核作品。前后端分离实现，覆盖考核表 1 的 6 个必做模块：
 
 **Vue3 + Vue Router + Pinia + Element Plus + Axios** ｜ **Node.js(Express) + JWT + MySQL** ｜ 图片上传 + Excel 导出 ｜ ECharts 统计看板
 
@@ -18,7 +18,6 @@
 
 **有什么价值**：把"同学亲测有效"的计划结构化（分类 / 难度 / 时长 / 部位 / 频率），配合审核机制过滤广告和错误动作，让一个想开始健身的人 3 分钟内找到可执行方案；也让分享者的经验被收藏、点赞和复用，形成校园内的运动互助氛围。
 
-> 以上三问同时写入项目报告与《项目成果交付清单》（见 `docs/项目成果交付清单.md`），答辩时按此口径口头作答；访谈留痕需小组在第 11–12 周完成并作为报告附件提交。
 
 ---
 
@@ -33,11 +32,11 @@
 | 5 | 后台管理 | 计划审核（通过/驳回）、分类维护（增删改/启停）、用户启用禁用 | 三个 Tab 均可实际操作，操作后前台即时生效 |
 | 6 | 工程质量 | 统一响应 `{code,message,data}`、统一异常处理、express-validator 参数校验、分层目录、README 一键启动、Git 提交记录 | 见下文"接口规范"与"启动步骤" |
 
-### 亮点（可作为创新亮点答辩）
+### 亮点
 1. **状态机 + 流转日志**：计划每次状态变化都写入 `plan_logs`，详情页可视化展示"谁在什么时候把计划从什么状态改成了什么状态"，审核可追溯。
 2. **点赞 / 收藏事务化**：明细表与计数字段在同一事务中更新，并用 `FOR UPDATE` 防并发，避免"点了赞但数字没变"。
 3. **无封面也不丑**：计划未上传封面时按分类生成渐变占位封面，不依赖外链图片，演示环境更稳定。
-4. **单端口部署**：`npm run build` 后由 Express 直接托管 `web/dist`，现场只需启动一个服务即可演示。
+4. **单端口部署**：`npm run build` 后由 Express 直接托管 `frontend/dist`，现场只需启动一个服务即可演示。
 
 ---
 
@@ -47,7 +46,7 @@
 campus-fit/
 ├─ package.json              # 根脚本：install:all / db:init / dev / build
 ├─ sql/init.sql              # 建库建表 + 演示数据（含 6 张表、外键）
-├─ server/                   # 后端（Express）
+├─ backend/                   # 后端（Express）
 │  ├─ .env.example           # 环境变量模板
 │  ├─ scripts/init-db.js     # 一键执行 sql/init.sql
 │  ├─ uploads/               # 上传图片存放目录
@@ -61,7 +60,7 @@ campus-fit/
 │     ├─ controllers/        # 接收请求、组织响应
 │     ├─ services/           # 业务逻辑与 SQL（planService / statsService）
 │     └─ utils/              # AppError、asyncHandler、JWT、统一响应
-└─ web/                      # 前端（Vite + Vue3）
+└─ frontend/                      # 前端（Vite + Vue3）
    ├─ vite.config.js         # /api、/uploads 开发代理
    └─ src/
       ├─ main.js             # 注册 Pinia / Router / Element Plus
@@ -90,10 +89,10 @@ campus-fit/
 npm run install:all
 ```
 
-等价于分别执行 `npm install --prefix server` 和 `npm install --prefix web`。
+等价于分别执行 `npm install --prefix backend` 和 `npm install --prefix frontend`。
 
 ### 2. 配置数据库连接
-复制 `server/.env.example` 为 `server/.env`，按本机 MySQL 修改：
+复制 `backend/.env.example` 为 `backend/.env`，按本机 MySQL 修改：
 
 ```ini
 PORT=3000
@@ -127,7 +126,7 @@ npm run dev
 
 ### 5. 生产模式（现场答辩推荐，单端口）
 ```bash
-npm run build     # 构建前端到 web/dist
+npm run build     # 构建前端到 frontend/dist
 npm start         # Express 同时托管接口和页面
 ```
 访问 http://localhost:3000 即可，整个演示只需要一个服务、一个端口。
@@ -226,11 +225,11 @@ offline --republish--> pending
 
 | 现象 | 原因 / 解决 |
 | --- | --- |
-| 启动报 `ER_ACCESS_DENIED_ERROR` | `server/.env` 中 `DB_USER/DB_PASSWORD` 与本机 MySQL 不一致 |
+| 启动报 `ER_ACCESS_DENIED_ERROR` | `backend/.env` 中 `DB_USER/DB_PASSWORD` 与本机 MySQL 不一致 |
 | 启动报 `ECONNREFUSED 3306` | MySQL 服务未启动（Windows 在"服务"里启动 MySQL80） |
 | 页面能开但接口 500 / 一直 loading | 后端未启动，或 `npm run db:init` 未执行 |
 | 图片上传成功但显示 404 | 确认访问的是 3000/5173 且后端 `uploads` 目录存在；开发代理已配置 `/uploads` |
-| 端口被占用 | 修改 `server/.env` 的 `PORT`；前端端口在 `web/vite.config.js` 的 `server.port` |
+| 端口被占用 | 修改 `backend/.env` 的 `PORT`；前端端口在 `frontend/vite.config.js` 的 `backend.port` |
 | 中文乱码 | 数据库已统一 `utf8mb4`；导入 SQL 时加 `--default-character-set=utf8mb4` |
 | 登录后刷新掉登录态 | token 存在 `localStorage` 的 `cf_token`，清除浏览器数据会退出，重新登录即可 |
 | `npm run dev` 提示 concurrently 不存在 | 先执行根目录 `npm install`（安装 concurrently） |
@@ -256,7 +255,7 @@ git push
 | 组长 A | 项目初始化、鉴权、计划 CRUD、整体联调 | `feat(auth)` / `feat(plan)` |
 | 成员 B | 分类管理、状态流转、后台审核 | `feat(admin)` |
 | 成员 C | 图片上传、Excel 导出、统计看板 | `feat(upload)` / `feat(stats)` |
-| 成员 D | 前端页面、路由守卫、样式适配、文档 | `feat(web)` / `docs` |
+| 成员 D | 前端页面、路由守卫、样式适配、文档 | `feat(frontend)` / `docs` |
 
 > 答辩前请每位组员用自己的 Git 身份提交自己写的部分，确保 `git log` 能对应到人；AI 辅助开发情况需在《项目成果交付清单文档》中如实声明。
 
