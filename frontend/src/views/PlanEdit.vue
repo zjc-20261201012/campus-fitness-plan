@@ -46,6 +46,13 @@ const rules = {
 }
 
 const statusText = computed(() => PLAN_STATUS_MAP[currentStatus.value]?.label || '')
+// 待审核 / 已发布 / 已下架 的计划后端不允许直接改，前端同步禁用，避免点了才报错
+const lockedStatus = computed(() => ['pending', 'published', 'offline'].includes(currentStatus.value))
+const lockedTip = computed(() =>
+  lockedStatus.value
+    ? `当前计划为「${statusText.value}」状态，${currentStatus.value === 'offline' ? '需要先在「我的计划」重新提交' : '不能在发布页直接修改'}`
+    : '',
+)
 
 async function loadCategories() {
   const res = await fetchCategories()
@@ -150,6 +157,8 @@ onMounted(async () => {
       <el-tag v-if="isEdit && currentStatus" effect="plain">{{ statusText }}</el-tag>
     </div>
 
+    <el-alert v-if="lockedTip" :title="lockedTip" type="warning" :closable="false" show-icon class="reject-alert" />
+
     <el-alert
       v-if="rejectReason"
       :title="`驳回原因：${rejectReason}`"
@@ -240,8 +249,8 @@ onMounted(async () => {
         </el-form-item>
 
         <el-form-item>
-          <el-button type="primary" :loading="saving" @click="submit(true)">提交审核</el-button>
-          <el-button :loading="saving" @click="submit(false)">保存草稿</el-button>
+          <el-button type="primary" :loading="saving" :disabled="lockedStatus" @click="submit(true)">提交审核</el-button>
+          <el-button :loading="saving" :disabled="lockedStatus" @click="submit(false)">保存草稿</el-button>
           <el-button text @click="router.back()">取消</el-button>
         </el-form-item>
       </el-form>
