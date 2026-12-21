@@ -8,7 +8,12 @@
       <div class="detail-grid">
         <article class="panel main-card">
           <div class="cover" :class="`level-${plan.level}`">
-            <img v-if="plan.cover" :src="plan.cover" :alt="plan.title" />
+            <img
+              v-if="plan.cover && !coverError"
+              :src="plan.cover"
+              :alt="plan.title"
+              @error="coverError = true"
+            />
             <div v-else class="cover-fallback">
               <span>{{ levelText }}</span>
               <strong>{{ plan.category_name }}</strong>
@@ -123,6 +128,8 @@ const store = useUserStore();
 
 const plan = ref(null);
 const loading = ref(false);
+// 封面文件被清理或路径失效时，回退到分类渐变占位块，避免详情页出现破图
+const coverError = ref(false);
 
 const LEVEL = { beginner: '初级', intermediate: '中级', advanced: '高级' };
 const STATUS = { draft: '草稿', pending: '待审核', published: '已发布', rejected: '已驳回', offline: '已下架' };
@@ -142,6 +149,7 @@ function statusLabel(status) {
 
 async function fetchDetail() {
   loading.value = true;
+  coverError.value = false;
   try {
     plan.value = await getPlanDetail(route.params.id);
   } catch (err) {

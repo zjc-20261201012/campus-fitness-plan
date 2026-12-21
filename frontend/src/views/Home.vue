@@ -134,8 +134,17 @@ async function fetchPlans() {
   loading.value = true;
   try {
     const data = await getPlans({ ...query });
-    plans.value = data.list;
-    total.value = data.total;
+    plans.value = data.list || [];
+    total.value = data.total || 0;
+
+    // 分页边界：加了筛选条件后总数变少，当前页可能越界，回退到最后一页重新取
+    const maxPage = Math.max(1, Math.ceil(total.value / query.pageSize));
+    if (query.page > maxPage) {
+      query.page = maxPage; // 由 watch 触发重取
+    }
+  } catch {
+    plans.value = [];
+    total.value = 0;
   } finally {
     loading.value = false;
   }

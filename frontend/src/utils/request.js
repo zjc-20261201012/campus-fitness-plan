@@ -33,7 +33,8 @@ request.interceptors.response.use(
   },
   (error) => {
     const status = error.response?.status;
-    const message = error.response?.data?.message || '网络异常，请检查后端服务是否启动';
+    const serverMessage = error.response?.data?.message;
+    const silent = error.config?.silent;
 
     if (status === 401) {
       localStorage.removeItem('cf_token');
@@ -45,7 +46,25 @@ request.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (!error.config?.silent) ElMessage.error(message);
+    if (!silent) {
+      // 按失败类型给出可执行的提示，避免把「后端没启动」也提示成网络异常
+      if (!error.response) {
+        ElMessage.error(
+          error.code === 'ECONNABORTED'
+            ? '请求超时，请稍后重试'
+            : '无法连接服务器，请确认后端（3000 端口）已启动'
+        );
+      } else if (status === 403) {
+        ElMessage.error(serverMessage || '没有权限执行该操作');
+      } else if (status === 404) {
+        ElMessage.error(serverMessage || '请求的内容不存在或已被删除');
+      } else if (status >= 500) {
+        ElMessage.error(serverMessage || '服务器开小差了，请稍后重试');
+      } else {
+        ElMessage.error(serverMessage || '请求失败，请检查填写内容');
+      }
+    }
+
     return Promise.reject(error);
   }
 );
