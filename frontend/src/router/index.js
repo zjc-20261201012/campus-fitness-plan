@@ -9,21 +9,38 @@ const routes = [
     meta: { title: '登录', public: true },
   },
   {
-    path: '/register',
-    name: 'Register',
-    component: () => import('@/views/Register.vue'),
-    meta: { title: '注册', public: true },
-  },
-  {
     path: '/',
     component: () => import('@/layouts/MainLayout.vue'),
-    redirect: '/home',
     children: [
       {
-        path: 'home',
+        path: '',
         name: 'Home',
         component: () => import('@/views/Home.vue'),
-        meta: { title: '首页', requiresAuth: true },
+        meta: { title: '计划广场' },
+      },
+      {
+        path: 'my',
+        name: 'MyPlans',
+        component: () => import('@/views/MyPlans.vue'),
+        meta: { title: '我的计划', requiresAuth: true },
+      },
+      {
+        path: 'publish',
+        name: 'PlanCreate',
+        component: () => import('@/views/PlanEdit.vue'),
+        meta: { title: '发布计划', requiresAuth: true },
+      },
+      {
+        path: 'plan/:id/edit',
+        name: 'PlanEdit',
+        component: () => import('@/views/PlanEdit.vue'),
+        meta: { title: '编辑计划', requiresAuth: true },
+      },
+      {
+        path: 'plan/:id',
+        name: 'PlanDetail',
+        component: () => import('@/views/PlanDetail.vue'),
+        meta: { title: '计划详情' },
       },
       {
         path: 'admin',
@@ -33,40 +50,36 @@ const routes = [
       },
     ],
   },
-  {
-    path: '/:pathMatch(.*)*',
-    redirect: '/home',
-  },
+  // 旧链接兼容
+  { path: '/register', redirect: '/login?tab=register' },
+  { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior: () => ({ top: 0 }),
 })
 
-// 路由守卫：未登录拦截；按角色区分可访问页面（空壳，后续接菜单权限）
-router.beforeEach((to, from, next) => {
+// 全局守卫：未登录拦截登录态页面；角色不符合的页面回首页
+router.beforeEach((to) => {
   const userStore = useUserStore()
-  document.title = `${to.meta.title || ''} · 校园健身计划分享平台`
+  document.title = to.meta.title ? `${to.meta.title} · 校园健身计划分享平台` : '校园健身计划分享平台'
 
   if (to.meta.public) {
-    // 已登录访问登录/注册页，直接回首页
-    if (userStore.isLoggedIn && (to.name === 'Login' || to.name === 'Register')) {
-      return next('/home')
-    }
-    return next()
+    if (userStore.isLoggedIn) return { path: '/' }
+    return true
   }
 
   if (to.meta.requiresAuth && !userStore.isLoggedIn) {
-    return next({ path: '/login', query: { redirect: to.fullPath } })
+    return { path: '/login', query: { redirect: to.fullPath } }
   }
 
-  // 角色校验：页面限定角色时，角色不匹配回首页
   if (to.meta.roles && !to.meta.roles.includes(userStore.role)) {
-    return next('/home')
+    return { path: '/' }
   }
 
-  next()
+  return true
 })
 
 export default router
