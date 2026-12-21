@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { fetchCategories, LEVEL_OPTIONS, PLAN_STATUS_MAP } from '@/api/category'
 import { createPlan, fetchPlanDetail, updatePlan } from '@/api/plan'
+import { uploadImage } from '@/api/upload'
 
 const route = useRoute()
 const router = useRouter()
@@ -15,6 +16,7 @@ const formRef = ref()
 const categories = ref([])
 const loading = ref(false)
 const saving = ref(false)
+const uploading = ref(false)
 const currentStatus = ref('')
 const rejectReason = ref('')
 
@@ -27,6 +29,7 @@ const form = reactive({
   target: '',
   tags: '',
   content: '',
+  cover: '',
 })
 
 const rules = {
@@ -35,6 +38,7 @@ const rules = {
     { min: 4, max: 40, message: '标题长度为 4~40 个字', trigger: 'blur' },
   ],
   categoryId: [{ required: true, message: '请选择运动分类', trigger: 'change' }],
+  duration: [{ required: true, message: '请输入单次时长', trigger: 'blur' }],
   content: [
     { required: true, message: '请填写训练内容', trigger: 'blur' },
     { min: 10, message: '训练内容至少 10 个字，写清楚动作与组数', trigger: 'blur' },
@@ -65,12 +69,32 @@ async function loadDetail() {
       target: plan.target || '',
       tags: Array.isArray(plan.tags) ? plan.tags.join(',') : plan.tags || '',
       content: plan.content || '',
+      cover: plan.cover || '',
     })
   } catch (err) {
     router.replace('/my')
   } finally {
     loading.value = false
   }
+}
+
+// 封面上传：先传到后端 /api/upload/image，成功后回填相对地址
+async function handleUpload(option) {
+  uploading.value = true
+  try {
+    const res = await uploadImage(option.file)
+    form.cover = res.data?.url || ''
+    ElMessage.success('封面上传成功')
+    option.onSuccess?.(res)
+  } catch (err) {
+    option.onError?.(err)
+  } finally {
+    uploading.value = false
+  }
+}
+
+function removeCover() {
+  form.cover = ''
 }
 
 async function submit(submitAudit) {
@@ -94,6 +118,7 @@ async function submit(submitAudit) {
     } else {
       const res = await createPlan(payload)
       ElMessage.success(submitAudit ? '已提交审核，等待管理员处理' : '草稿已保存')
+      // 新建后进入详情，便于确认效果
       if (res.data?.id) {
         router.push(`/plan/${res.data.id}`)
         return
@@ -159,7 +184,7 @@ onMounted(async () => {
 
         <el-row :gutter="16">
           <el-col :md="8" :xs="24">
-            <el-form-item label="单次时长">
+            <el-form-item label="单次时长" prop="duration">
               <el-input-number v-model="form.duration" :min="5" :max="180" :step="5" style="width: 100%" />
             </el-form-item>
           </el-col>
@@ -178,6 +203,29 @@ onMounted(async () => {
         <el-form-item label="标签">
           <el-input v-model="form.tags" placeholder="用逗号分隔，最多 6 个，例如：徒手,宿舍,零基础" />
           <div class="form-tip">标签会参与搜索匹配，建议写 2~4 个。</div>
+        </el-form-item>
+
+        <el-form-item label="封面图">
+          <div class="cover-box">
+            <div v-if="form.cover" class="cover-preview">
+              <img :src="form.cover" alt="封面预览" />
+              <div class="cover-actions">
+                <el-button size="small" text type="danger" @click="removeCover">移除</el-button>
+              </div>
+            </div>
+            <el-upload
+              v-else
+              :show-file-list="false"
+              :http-request="handleUpload"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+            >
+              <div class="upload-slot" :class="{ uploading }">
+                <el-icon><Plus /></el-icon>
+                <span>{{ uploading ? '上传中…' : '上传封面' }}</span>
+              </div>
+            </el-upload>
+            <div class="form-tip">支持 JPG / PNG / WEBP / GIF，单张不超过 2MB。不传则显示默认色块。</div>
+          </div>
         </el-form-item>
 
         <el-form-item label="训练内容" prop="content">
@@ -204,5 +252,58 @@ onMounted(async () => {
 <style scoped>
 .reject-alert {
   margin-bottom: 14px;
+}
+
+.cover-box {
+  width: 100%;
+}
+
+.cover-preview {
+  position: relative;
+  width: 260px;
+  height: 146px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--cf-border);
+}
+
+.cover-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-actions {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.9);
+  border-top-left-radius: 8px;
+}
+
+.upload-slot {
+  width: 260px;
+  height: 146px;
+  border: 1px dashed #c9d6de;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--cf-text-3);
+  font-size: 13px;
+  background: #fbfcfc;
+  transition: all 0.16s ease;
+}
+
+.upload-slot:hover {
+  border-color: var(--cf-primary);
+  color: var(--cf-primary);
+}
+
+.upload-slot.uploading {
+  opacity: 0.7;
 }
 </style>

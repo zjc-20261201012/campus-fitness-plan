@@ -1,8 +1,7 @@
-import { fileURLToPath, URL } from 'node:url'
-import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { fileURLToPath, URL } from 'node:url'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
   resolve: {
@@ -12,9 +11,14 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    // 本地开发代理：后端 Express 默认跑在 3000 端口，接口统一以 /api 开头
     proxy: {
+      // 接口代理到本地后端
       '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      // 上传的图片走同一后端静态目录，避免跨域与路径错乱
+      '/uploads': {
         target: 'http://localhost:3000',
         changeOrigin: true,
       },
