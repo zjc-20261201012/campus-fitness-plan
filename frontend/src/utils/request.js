@@ -37,6 +37,7 @@ request.interceptors.response.use(
   (error) => {
     const status = error.response?.status
     const message = error.response?.data?.message || error.message || '网络异常'
+
     if (status === 401) {
       // 未登录或 Token 失效：清空登录态并跳登录页
       const userStore = useUserStore()
@@ -46,9 +47,17 @@ request.interceptors.response.use(
       if (window.location.pathname !== '/login') {
         window.location.href = '/login'
       }
+    } else if (!error.response) {
+      // 请求没拿到响应：后端未启动、端口不通或超时
+      ElMessage.error(error.code === 'ECONNABORTED' ? '请求超时，请稍后重试' : '无法连接服务器，请确认后端已启动')
+    } else if (status === 403) {
+      ElMessage.error(message || '没有权限执行该操作')
+    } else if (status === 404) {
+      ElMessage.error(message || '请求的内容不存在或已被删除')
     } else {
       ElMessage.error(message)
     }
+
     return Promise.reject(error)
   },
 )

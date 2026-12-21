@@ -12,8 +12,10 @@ const userStore = useUserStore()
 const plan = ref(null)
 const loading = ref(false)
 const notFound = ref(false)
+// 封面加载失败（文件被清理 / 路径失效）时回退到默认色块
+const imageError = ref(false)
 
-const cover = computed(() => plan.value?.cover || '')
+const cover = computed(() => (imageError.value ? '' : plan.value?.cover || ''))
 const levelText = computed(() => LEVEL_MAP[plan.value?.level] || '入门')
 const statusMeta = computed(() => PLAN_STATUS_MAP[plan.value?.status] || { label: '', type: 'info' })
 const tags = computed(() => (Array.isArray(plan.value?.tags) ? plan.value.tags : []))
@@ -23,6 +25,7 @@ const canEdit = computed(() => isOwner.value && ['draft', 'rejected'].includes(p
 async function load() {
   loading.value = true
   notFound.value = false
+  imageError.value = false
   try {
     const res = await fetchPlanDetail(route.params.id)
     plan.value = res.data || null
@@ -52,7 +55,7 @@ onMounted(load)
     <template v-else-if="plan">
       <section class="detail-head">
         <div class="cover-box">
-          <img v-if="cover" class="plan-cover" :src="cover" :alt="plan.title" />
+          <img v-if="cover" class="plan-cover" :src="cover" :alt="plan.title" @error="imageError = true" />
           <div v-else class="plan-cover-placeholder">{{ plan.title.slice(0, 2) }}</div>
         </div>
 

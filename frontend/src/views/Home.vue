@@ -34,8 +34,18 @@ async function loadPlans() {
   loading.value = true
   try {
     const res = await fetchPlans({ ...query })
-    plans.value = res.data?.list || []
-    total.value = res.data?.total || 0
+    const data = res.data || {}
+    total.value = data.total || 0
+
+    // 分页边界：加了筛选条件后总数变少，当前页可能越界，回退到最后一页重取
+    const maxPage = Math.max(1, Math.ceil(total.value / query.pageSize))
+    if (query.page > maxPage) {
+      query.page = maxPage
+      loading.value = false
+      return loadPlans()
+    }
+
+    plans.value = data.list || []
   } catch (err) {
     plans.value = []
     total.value = 0
